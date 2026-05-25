@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Interativo SVM Nova Lima - ITASP</title>
+    <link rel="stylesheet" href="app.css">
+    <style>
+        :root {
+            --primary: #0f2537;
+            --secondary: #112e51;
+            --accent: #e67e22;
+            --light: #fafbfc;
+            --dark: #2c3e50;
+            --border: #e2e8f0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f1f5f9;
+            color: var(--dark);
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 25px 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        header h1 {
+            margin: 0;
+            font-size: 22px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+        header p {
+            margin: 8px 0 0 0;
+            font-size: 13px;
+            color: #cbd5e1;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 25px;
+            gap: 15px;
+        }
+        .tab-btn {
+            background-color: white;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            padding: 12px 24px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 6px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .tab-btn.active, .tab-btn:hover {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 8px rgba(15, 37, 55, 0.3);
+        }
+        .panel {
+            display: none;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        .panel.active {
+            display: block;
+        }
+        .panel-header {
+            background-color: #f8fafc;
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border);
+            font-weight: bold;
+            color: var(--secondary);
+            font-size: 15px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 14px 20px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        th {
+            background-color: var(--secondary);
+            color: white;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+        }
+        .main-row {
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .main-row:hover {
+            background-color: #f8fafc;
+        }
+        .id-badge {
+            background-color: #e2e8f0;
+            color: var(--primary);
+            font-weight: bold;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .coords-text {
+            color: #64748b;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            color: white;
+            letter-spacing: 0.3px;
+        }
+        .bg-fixa { background-color: #1e40af; }
+        .bg-lpr { background-color: #065f46; }
+        .bg-ptz { background-color: #6b21a8; }
+        
+        .btn-action {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 12px;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+            margin: 2px;
+        }
+        .btn-just {
+            background-color: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+        }
+        .btn-just:hover {
+            background-color: #e2e8f0;
+            color: #1e293b;
+        }
+        .btn-street {
+            background-color: var(--accent);
+            color: white;
+            box-shadow: 0 2px 4px rgba(230, 126, 34, 0.2);
+        }
+        .btn-street:hover {
+            background-color: #d35400;
+            box-shadow: 0 4px 6px rgba(230, 126, 34, 0.3);
+        }
+        
+        /* Acordeão de Detalhes */
+        .details-row {
+            display: none;
+            background-color: #f8fafc;
+        }
+        .details-row.open {
+            display: table-row;
+        }
+        .details-content {
+            padding: 15px 20px;
+            border-left: 4px solid var(--accent);
+            font-size: 13.5px;
+            animation: slideDown 0.25s ease-out;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Painel de Validação SVM Nova Lima &ndash; ITASP</h1>
+        <p>CFO Turma F &bull; Aplicação de Monitoramento e Justificativas de Campo Conforme o Memorando nº 40307/16-EMPM</p>
+    </header>
+
+    <div class="container">
+        <div class="tabs">
+            <button id="btn-tab-forum" class="tab-btn active" onclick="switchTab('forum')">Cinturão do Fórum (10 Pontos)</button>
+            <button id="btn-tab-municipal" class="tab-btn" onclick="switchTab('municipal')">Setor Crítico Municipal (20 Pontos)</button>
+        </div>
+
+        <!-- ABA DO FÓRUM / COOPERAÇÃO -->
+        <div id="forum" class="panel active">
+            <div class="panel-header">Cinturão de Cooperação Operacional e Segurança Judiciária (10 Câmeras)</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 10%;">ID</th>
+                        <th style="width: 50%;">Endereço / Alinhamento de Campo</th>
+                        <th style="width: 15%;">Tipo de Ativo</th>
+                        <th style="width: 25%; text-align: center;">Ações do Operador</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    
+        <tr class="main-row" onclick="toggleAccordion('PAR1')">
+            <td><span class="id-badge">PAR1</span></td>
+            <td><strong>Acesso Principal do Fórum Augusto de Lima</strong><br><small class="coords-text">Coord: -19.992730, -43.848600</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('PAR1')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.992730,-43.848600" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-PAR1" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Controle de fluxo público, escoltas e custódias em audiências de réus presos. Mitiga o risco de resgate de presos e garante a integridade orgânica de magistrados e promotores no portão principal.</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('PAR2')">
+            <td><span class="id-badge">PAR2</span></td>
+            <td><strong>Rua Manoel Francisco de Moraes – Lateral do Fórum</strong><br><small class="coords-text">Coord: -19.999970, -43.852480</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('PAR2')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.999970,-43.852480" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-PAR2" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Vigilância do perímetro cego e do estacionamento privativo de magistrados. Elimina ângulos mortos do prédio do TJMG e previne atentados, pichações e furtos qualificados de veículos de servidores.</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('PAR3')">
+            <td><span class="id-badge">PAR3</span></td>
+            <td><strong>Av. José Bernardo de Barros × Acesso ao Fórum</strong><br><small class="coords-text">Coord: -19.995180, -43.848790</small></td>
+            <td><span class="badge bg-lpr">LPR (HÉLIOS)</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('PAR3')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.995180,-43.848790" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-PAR3" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Anel de interceptação eletrônica e eclusa automática para leitura de caracteres (OCR) na aproximação do Tribunal. Deteta instantaneamente veículos clonados, furtados ou com impedimento de trânsito.</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('PAR4')">
+            <td><span class="id-badge">PAR4</span></td>
+            <td><strong>Rua Edgar Cassemiro – Perímetro GCM</strong><br><small class="coords-text">Coord: -20.001380, -43.849530</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('PAR4')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-20.001380,-43.849530" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-PAR4" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Zeladoria institucional e cooperação física com a Guarda Civil Municipal. Permite o monitoramento visual partilhado do perímetro externo comum, otimizando o acionamento integrado de guarnições operacionais.</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('PAR5')">
+            <td><span class="id-badge">PAR5</span></td>
+            <td><strong>Rua Edgar Cassemiro × Av. José Bernardo de Barros</strong><br><small class="coords-text">Coord: -20.000800, -43.849100</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('PAR5')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-20.000800,-43.849100" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-PAR5" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Controle de tráfego de viaturas e fluxo rápido de socorro público em entroncamento viário de escoamento central. Garante desobstrução de cruzamentos e monitoramento tático em cercamentos da comarca.</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('PAR6')">
+            <td><span class="id-badge">PAR6</span></td>
+            <td><strong>Rua José Agostinho – Acesso ao Complexo Social</strong><br><small class="coords-text">Coord: -20.004480, -43.856670</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('PAR6')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-20.004480,-43.856670" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-PAR6" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Varredura de vias secundárias de acesso que interligam o fórum a bairros periféricos. Atua no controle de rotas alternativas de evasão e na vigilância perimetral contra pequenos delitos patrimoniais.</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('PAR7')">
+            <td><span class="id-badge">PAR7</span></td>
+            <td><strong>Quartel da 1ª Cia PM Ind – Portaria e Saída de VTR</strong><br><small class="coords-text">Coord: -20.004100, -43.855900</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('PAR7')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-20.004100,-43.855900" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-PAR7" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Segurança orgânica da sede da Fração da PMMG. Monitoramento em tempo real da portaria e da rampa de saída das viaturas operacionais, apoiando o despacho de ocorrências urgentes e prevenindo sabotagens.</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('PAR8')">
+            <td><span class="id-badge">PAR8</span></td>
+            <td><strong>UPA Nova Lima – Rampa de Emergência</strong><br><small class="coords-text">Coord: -20.003400, -43.854900</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('PAR8')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-20.003400,-43.854900" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-PAR8" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Área geradora de conflitos interpessoais de urgência. Atua na prevenção de agressões contra equipes médicas, garantia de desobstrução da rampa de ambulâncias e triagem visual de suspeitos baleados/feridos.</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('PAR9')">
+            <td><span class="id-badge">PAR9</span></td>
+            <td><strong>Av. José Bernardo de Barros – Limite Flanco Leste</strong><br><small class="coords-text">Coord: -19.994110, -43.848970</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('PAR9')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.994110,-43.848970" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-PAR9" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Barreira óptica e fechamento do quadrante de segurança pelo flanco leste comercial. Registra a circulação de veículos e pessoas na principal artéria central antes que entrem na zona de segurança institucional.</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('PAR10')">
+            <td><span class="id-badge">PAR10</span></td>
+            <td><strong>Av. José Bernardo de Barros – Limite Flanco Oeste</strong><br><small class="coords-text">Coord: -19.996200, -43.850100</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('PAR10')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.996200,-43.850100" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-PAR10" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Barreira óptica e fechamento do quadrante de segurança pelo flanco oeste residencial. Garante a simetria óptica do cinturão de segurança, monitorando o fluxo proveniente da área residencial central.</p>
+                </div>
+            </td>
+        </tr>
+        
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ABA MUNICIPAL / CRÍTICA -->
+        <div id="municipal" class="panel">
+            <div class="panel-header">Setor de Enfrentamento à Criminalidade e Mancha REDS (20 Câmeras)</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 10%;">ID</th>
+                        <th style="width: 50%;">Endereço Corrigido de Instalação</th>
+                        <th style="width: 15%;">Tipo de Ativo</th>
+                        <th style="width: 25%; text-align: center;">Ações do Operador</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    
+        <tr class="main-row" onclick="toggleAccordion('P1')">
+            <td><span class="id-badge">P1</span></td>
+            <td><strong>Alameda Oscar Niemeyer, nº 190 – Vila da Serra</strong><br><small class="coords-text">Coord: -19.974610, -43.936796</small></td>
+            <td><span class="badge bg-lpr">LPR + FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P1')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.974610,-43.936796" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P1" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Zona comercial e hospitalar de altíssimo fluxo. Histórico mapeado de furtos a transeuntes e roubos de veículos (REDS 2026-000323530). Eclusa eletrônica para cerco tático na divisa com a capital (BH).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P2')">
+            <td><span class="id-badge">P2</span></td>
+            <td><strong>Rua Paisagem, nº 271 – Vale do Sereno</strong><br><small class="coords-text">Coord: -19.981860, -43.941157</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P2')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.981860,-43.941157" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P2" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Polo corporativo denso de escritórios. Registro estatístico de furtos qualificados patrimoniais decorrentes de arrombamento de veículos estacionados em via pública (REDS 2026-000328637).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P3')">
+            <td><span class="id-badge">P3</span></td>
+            <td><strong>Alameda Oscar Niemeyer, nº 499 – Vila da Serra</strong><br><small class="coords-text">Coord: -19.980239, -43.943582</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P3')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.980239,-43.943582" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P3" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Eixo de forte concentração bancária e médica. Ponto crítico para prevenção de extorsões ('saidinha de banco') e monitoramento de perdas/extravios patrimoniais de trabalhadores da saúde (REDS 2026-000333837).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P4')">
+            <td><span class="id-badge">P4</span></td>
+            <td><strong>Rua Ministro Orozimbo Nonato, nº 102 – Vila da Serra</strong><br><small class="coords-text">Coord: -19.983077, -43.946351</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P4')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.983077,-43.946351" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P4" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Ponto de embarque de linhas de fretados corporativos e ônibus urbanos. Mancha criminal aponta vulnerabilidade a furtos de oportunidade de celulares e pertences nos horários de pico (REDS 2026-000473711).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P5')">
+            <td><span class="id-badge">P5</span></td>
+            <td><strong>Rodovia Januário Carneiro (MG-030), Km 16 – Vila Madeira</strong><br><small class="coords-text">Coord: -19.999158, -43.903823</small></td>
+            <td><span class="badge bg-ptz">PTZ + LPR</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P5')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.999158,-43.903823" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P5" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Gargalo rodoviário estrutural interdistrital (ligação sede com a Regional Norte). Elevada incidência de infrações veiculares graves e remoções compulsórias por embriagues ao volante (REDS 2026-000261160).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P6')">
+            <td><span class="id-badge">P6</span></td>
+            <td><strong>Rodovia Januário Carneiro – Trevo Ville de Montagne</strong><br><small class="coords-text">Coord: -19.999609, -43.899865</small></td>
+            <td><span class="badge bg-lpr">LPR (HÉLIOS)</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P6')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.999609,-43.899865" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P6" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Interseção viária complexa com altos índices de acidentes automobilísticos e colisões por velocidade incompatível. Funciona como eclusa secundária Hélios para veículos evadidos (REDS 2026-003253047).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P7')">
+            <td><span class="id-badge">P7</span></td>
+            <td><strong>Avenida José Bernardo de Barros – Centro Comercial</strong><br><small class="coords-text">Coord: -19.985860, -43.843574</small></td>
+            <td><span class="badge bg-lpr">LPR + FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P7')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.985860,-43.843574" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P7" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Principal artéria comercial e varejista da sede histórica. Elevadíssimo fluxo diurno e noturno. Alvo recorrente de desvios e furtos a estabelecimentos comerciais (REDS 2026-000474745).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P8')">
+            <td><span class="id-badge">P8</span></td>
+            <td><strong>Rua Madre Tereza, nº 20 – Centro / Hospital</strong><br><small class="coords-text">Coord: -19.983365, -43.843280</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P8')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.983365,-43.843280" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P8" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Perímetro de acesso imediato ao Hospital Nossa Senhora de Lourdes. Área crítica para prevenção de delitos contra vulneráveis e garantia de tráfego permanente de ambulâncias de socorro (REDS 2026-003798710).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P9')">
+            <td><span class="id-badge">P9</span></td>
+            <td><strong>Rua Doutor Davy Doff Lessa, nº 56 – Centro Histórico</strong><br><small class="coords-text">Coord: -19.985451, -43.844948</small></td>
+            <td><span class="badge bg-ptz">PTZ 360º</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P9')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.985451,-43.844948" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P9" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Polo boêmio central com aglomeração noturna (bares/restaurantes). Registro real no REDS de Roubo Consumado na via com emprego de arma branca (REDS 2026-000361559). Uso de PTZ para controle de tumultos.</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P10')">
+            <td><span class="id-badge">P10</span></td>
+            <td><strong>Rua Getúlio Vargas, nº 75 – Centro</strong><br><small class="coords-text">Coord: -19.986337, -43.845688</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P10')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.986337,-43.845688" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P10" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Eixo de transição do fluxo bancário central de varejo. Atuação qualificada voltada a inibir furtos, roubos e monitorar aglomerações e atitudes suspeitas de observação de clientes (REDS 2026-000293677).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P11')">
+            <td><span class="id-badge">P11</span></td>
+            <td><strong>Avenida Rio Branco, nº 71 – Centro Cívico</strong><br><small class="coords-text">Coord: -19.983493, -43.850123</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P11')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.983493,-43.850123" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P11" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Fronteira comercial cercada por lojas de departamento. Mancha criminal voltada a desinteligências interpessoais e pequenos furtos comerciais na via pública (REDS 2026-000293755).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P12')">
+            <td><span class="id-badge">P12</span></td>
+            <td><strong>Rua Domingos Rodrigues, nº 250 – Centro</strong><br><small class="coords-text">Coord: -19.981491, -43.854035</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P12')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.981491,-43.854035" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P12" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Calçadão comercial de grande circulação pedonal. Foco preventivo contra furtos de oportunidade (carteiras, bolsas e celulares), servindo como suporte visual permanente ao policiamento ostensivo a pé (REDS 2026-000293940).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P13')">
+            <td><span class="id-badge">P13</span></td>
+            <td><strong>Avenida Montreal – Jardim Canadá / Polo Logístico</strong><br><small class="coords-text">Coord: -20.057469, -43.987337</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P13')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-20.057469,-43.987337" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P13" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Eixo industrial estruturador do Jardim Canadá. Circulação pesada de frotas logísticas e carretas. Ponto com histórico de cumprimento de mandados judiciais e capturas de foragidos (REDS 2026-000476236).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P14')">
+            <td><span class="id-badge">P14</span></td>
+            <td><strong>Rua Massena, nº 30 – Jardim Canadá</strong><br><small class="coords-text">Coord: -20.061790, -43.981946</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P14')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-20.061790,-43.981946" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P14" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Concentração do polo cervejeiro artesanal do Jardim Canadá. Fluxo flutuante massivo aos fins de semana. Área com vulnerabilidade patrimonial de furto de veículos e arrombamentos em vias escuras (REDS 2026-000477077).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P15')">
+            <td><span class="id-badge">P15</span></td>
+            <td><strong>Rodovia BR-040, Km 553 – Trevo Jardim Canadá</strong><br><small class="coords-text">Coord: -20.070242, -43.982853</small></td>
+            <td><span class="badge bg-lpr">LPR (HÉLIOS)</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P15')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-20.070242,-43.982853" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P15" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Portal rodoviário federal de extrema relevância na face sul de Nova Lima. Eclusa dupla do Sistema Hélios para interceptação imediata de quadrilhas de furto/roubo de cargas e frotas clonadas (REDS 2026-000254381).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P16')">
+            <td><span class="id-badge">P16</span></td>
+            <td><strong>Rodovia MG-030 – Entrada de Honório Bicalho</strong><br><small class="coords-text">Coord: -20.023700, -43.831200</small></td>
+            <td><span class="badge bg-ptz">LPR + PTZ</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P16')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-20.023700,-43.831200" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P16" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Ponto de cercamento eletrônico distrital obrigatório. Liga a sede aos distritos e serve como rota alternativa de fuga rápida para os municípios vizinhos de Raposos e Sabará. Varredura de passagem veicular.</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P17')">
+            <td><span class="id-badge">P17</span></td>
+            <td><strong>Rua Liberato Augusto, nº 243 – Honório Bicalho</strong><br><small class="coords-text">Coord: -20.023971, -43.822313</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P17')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-20.023971,-43.822313" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P17" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Núcleo urbano central do distrito de Honório Bicalho. Registro recorrente de crimes contra a pessoa (lesões corporais e desentendimentos na praça pública), servindo de apoio às patrulhas locais (REDS 2026-000475394).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P18')">
+            <td><span class="id-badge">P18</span></td>
+            <td><strong>Avenida Presidente Kennedy – Trevo da Máquina</strong><br><small class="coords-text">Coord: -19.984951, -43.869379</small></td>
+            <td><span class="badge bg-ptz">LPR + PTZ</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P18')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-19.984951,-43.869379" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P18" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Nó viário estruturador interbairros que conecta o tráfego à MG-030. Ponto crucial de estrangulamento para cercamento dinâmico e posicionamento de bloqueios imediatos por guarnições operacionais (REDS 2026-000251250).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P19')">
+            <td><span class="id-badge">P19</span></td>
+            <td><strong>Avenida Princesa Diana, nº 565 – Alphaville</strong><br><small class="coords-text">Coord: -20.162726, -43.952604</small></td>
+            <td><span class="badge bg-lpr">LPR (HÉLIOS)</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P19')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-20.162726,-43.952604" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P19" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Eixo turístico e de expansão na Lagoa dos Ingleses. Atuação qualificada focada em inibir o trânsito de veículos suspeitos em áreas limítrofes e acessos perimetrais de condomínios fechados (REDS 2026-001351808).</p>
+                </div>
+            </td>
+        </tr>
+        
+        <tr class="main-row" onclick="toggleAccordion('P20')">
+            <td><span class="id-badge">P20</span></td>
+            <td><strong>Rua José Agostinho, nº 340 – Oswaldo B. Pena</strong><br><small class="coords-text">Coord: -20.000376, -43.853546</small></td>
+            <td><span class="badge bg-fixa">FIXA</span></td>
+            <td style="text-align: center;">
+                <button class="btn-action btn-just" onclick="event.stopPropagation(); toggleAccordion('P20')">Justificativa ▾</button>
+                <a class="btn-action btn-street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-20.000376,-43.853546" target="_blank" onclick="event.stopPropagation();">Street View ↗</a>
+            </td>
+        </tr>
+        <tr id="desc-P20" class="details-row">
+            <td colspan="4">
+                <div class="details-content">
+                    <strong>Diretriz / Vínculo REDS & Justificativa Técnico-Operacional:</strong>
+                    <p style="margin-top: 5px; color: #34495e; line-height: 1.5; font-size: 13px;">Quadrante residencial de alta densidade urbana. Cobertura óptica voltada a coibir assaltos a pedestres em pontos de ônibus locais e reforçar o policiamento ostensivo preventivo da fração (REDS 2026-000251243).</p>
+                </div>
+            </td>
+        </tr>
+        
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tabId) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            document.getElementById('btn-tab-' + tabId).classList.add('active');
+        }
+
+        function toggleAccordion(rowId) {
+            const detailsRow = document.getElementById('desc-' + rowId);
+            if (detailsRow.classList.contains('open')) {
+                detailsRow.classList.remove('open');
+            } else {
+                // Fechar outros acordeões abertos para ficar limpo
+                document.querySelectorAll('.details-row').forEach(r => r.classList.remove('open'));
+                detailsRow.classList.add('open');
+            }
+        }
+    </script>
+    <script src="app.js"></script>
+</body>
+</html>
